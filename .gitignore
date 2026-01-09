@@ -1,0 +1,43 @@
+# Environnements virtuels Python
+venv/
+env/
+ENV/
+.venv
+myenv/
+
+# Fichiers Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Variables d'environnement et secrets
+.env
+.env.local
+secrets.toml
+.streamlit/secrets.toml
+
+# Données sensibles (adapte selon tes besoins)
+*.csv
+*.xlsx
+*.json
+data/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Système
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/

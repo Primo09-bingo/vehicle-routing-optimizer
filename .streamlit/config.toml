@@ -1,0 +1,16 @@
+[theme]
+# Thème personnalisé pour l'application Planificateur Logistique Pro
+primaryColor = "#2E86C1"  # Bleu professionnel pour les boutons principaux
+backgroundColor = "#FFFFFF"  # Fond blanc propre
+secondaryBackgroundColor = "#F0F2F6"  # Gris clair pour les sections
+textColor = "#262730"  # Texte foncé pour la lisibilité
+font = "sans serif"  # Police moderne et claire
+
+[server]
+headless = true
+port = 8501
+enableCORS = false
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false
