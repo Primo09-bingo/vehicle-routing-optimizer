@@ -7,7 +7,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 
 # Imports locaux
-from logic import get_road_network, calculate_distance_matrix, solve_vrp
+from logic import get_road_network, calculate_distance_matrix, haversine, solve_vrp
 from exporters import (
     export_to_csv, export_to_excel, create_gps_instructions, 
     calculate_kpis, export_summary_pdf_html
@@ -70,6 +70,7 @@ vitesse = st.sidebar.slider("Vitesse Moyenne (km/h)", 20, 90, 40)
 # Gestion Données
 orders_df = None
 depot_df = None
+demo_active = False
 
 if uploaded_orders and uploaded_depot:
     orders_df = pd.read_csv(uploaded_orders)
@@ -80,9 +81,8 @@ if uploaded_orders and uploaded_depot:
     if 'heure_fin' not in orders_df.columns: orders_df['heure_fin'] = "18:00"
     
 else:
-    st.info("👋 Chargez vos fichiers CSV pour commencer.")
-    # Mode démo invisible pour tests
-    if st.sidebar.checkbox("Charger exemple Démo"):
+    demo_active = st.sidebar.checkbox("Charger exemple Démo")
+    if demo_active:
         depot_df = pd.DataFrame([{"nom": "Dépôt Central", "lat": 33.5731, "lon": -7.5898}]) # Casa
         orders_df = pd.DataFrame([
             {"nom": "Client A", "lat": 33.5900, "lon": -7.6100, "poids": 500},
@@ -91,6 +91,9 @@ else:
         ])
         orders_df['heure_debut'] = "08:00"
         orders_df['heure_fin'] = "18:00"
+
+    else:
+        st.info("👋 Chargez vos fichiers CSV ou cochez Charger exemple Démo dans les paramètres.")
 
 # --- MAIN LOGIC ---
 if orders_df is not None and depot_df is not None:
@@ -109,13 +112,21 @@ if orders_df is not None and depot_df is not None:
             matrix, method, client = calculate_distance_matrix(locations, st.session_state.G_network)
             
             # Gestion cas "NeedMap"
-            if method == "NeedMap":
+            if method == "NeedMap" and not demo_active:
                 st.warning("⚠️ OSRM indisponible. Téléchargement carte OSM nécessaire...")
                 center_lat = all_locs['lat'].mean()
                 center_lon = all_locs['lon'].mean()
                 st.session_state.G_network = get_road_network(center_lat, center_lon, dist=10000)
                 # Retry
                 matrix, method, _ = calculate_distance_matrix(locations, st.session_state.G_network)
+
+            if demo_active and not matrix:
+                matrix = [
+                    [round(1.4 * haversine(a["lon"], a["lat"], b["lon"], b["lat"])) for b in locations]
+                    for a in locations
+                ]
+                method = "Haversine (distances estimées)"
+                st.info("Démo Casablanca : distances estimées à vol d’oiseau × 1,4.")
 
             if matrix:
                 # 2. VRP
