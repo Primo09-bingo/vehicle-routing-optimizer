@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 import folium
-from streamlit_folium import st_folium
+from streamlit.components.v1 import html as render_html
 from folium.plugins import MarkerCluster
 import plotly.express as px
 import plotly.graph_objects as go
@@ -217,9 +217,9 @@ if orders_df is not None and depot_df is not None:
             st.markdown("---")
         
         # 2. Onglets Analyse
-        tab_map, tab_charts, tab_data, tab_export = st.tabs(["🗺️ Carte", "📊 Graphiques", "📋 Données", "💾 Exports"])
+        section = st.selectbox("Afficher les résultats", ["Carte", "Graphiques", "Données", "Exports"])
         
-        with tab_map:
+        if section == "Carte":
             if all_locs is not None:
                 # Carte Folium
                 center = [all_locs['lat'].mean(), all_locs['lon'].mean()]
@@ -229,23 +229,6 @@ if orders_df is not None and depot_df is not None:
                     tiles='CartoDB positron',  # Fond de carte clair et propre
                     attr='CartoDB'
                 )
-                    # Légende
-                legend_html = '''
-                <div style="position: fixed; bottom: 50px; left: 50px; width: 220px; 
-                    background-color: white; border:2px solid grey; z-index:9999; font-size:14px;
-                    padding: 10px; border-radius: 5px;">
-                    <p style="margin:0; font-weight:bold;">🗺️ Légende</p>
-                    <p style="margin:5px 0;"><i class="fa fa-home" style="color:black"></i> Dépôt</p>
-                    <p style="margin:5px 0;"><i class="fa fa-box" style="color:blue"></i> Clients</p>
-                    <hr style="margin:8px 0;">
-                    <p style="margin:5px 0;"><span style="background:red; padding:3px 8px; color:white;">━━</span> Véhicule 1</p>
-                    <p style="margin:5px 0;"><span style="background:blue; padding:3px 8px; color:white;">━━</span> Véhicule 2</p>
-                    <p style="margin:5px 0;"><span style="background:green; padding:3px 8px; color:white;">━━</span> Véhicule 3</p>
-                    <p style="margin:5px 0; font-size:12px; color:gray;">+ autres véhicules...</p>
-                </div>
-                '''
-                m.get_root().html.add_child(folium.Element(legend_html))
-                
                 colors = ['red', 'blue', 'green', 'purple', 'orange', 'darkred', 'cadetblue']
                 
                 from folium.plugins import MarkerCluster
@@ -279,11 +262,12 @@ if orders_df is not None and depot_df is not None:
                     
                     folium.PolyLine(real_path, color=color, weight=4, opacity=0.8, tooltip=f"Véhicule {row['Véhicule']}").add_to(m)
                     
-                st_folium(m, width=1200, height=600)
+                m.fit_bounds(all_locs[["lat", "lon"]].values.tolist())
+                render_html(m.get_root().render(), height=420)
             else:
                 st.warning("Données de localisation manquantes pour la carte.")
 
-        with tab_charts:
+        elif section == "Graphiques":
             c_chart1, c_chart2 = st.columns(2)
             with c_chart1:
                 # Trier par charge décroissante
@@ -330,10 +314,10 @@ if orders_df is not None and depot_df is not None:
                 fig2.update_traces(textposition='inside', textinfo='percent+label')
                 st.plotly_chart(fig2, use_container_width=True)
 
-        with tab_data:
+        elif section == "Données":
             st.dataframe(df.drop(columns=['Coords']), use_container_width=True)
 
-        with tab_export:
+        elif section == "Exports":
             st.write("### Téléchargements")
             c_ex1, c_ex2, c_ex3, c_ex4 = st.columns(4)
             
